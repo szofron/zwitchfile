@@ -35,6 +35,13 @@ const RED = "#E5262E", GOLD = "#F5C33B", INK = "#FFFFFF";
 const DS = system({ ground: { light: "#141414", dark: "#0C0C0C" }, well: "#2A2A2A", ink: INK, gray: "#FFFFFFB8", muted: "#FFFFFF85", accent: GOLD });
 const NS = system({ ground: { light: "#121A45", dark: "#0B1030" }, well: "#26306A", ink: INK, gray: "#FFFFFFB8", muted: "#FFFFFF85", accent: GOLD });
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+// Captain Volt: an original pixel hero, 10 x 12 cells, 2 steps of a walk.
+const PAL = { h: "#3A2416", y: GOLD, w: "#FFFFFF", s: "#F2C9A0", g: "#22B573", p: "#8A5CFF", k: "#0E6B43" };
+const BODY = ["...hhhh...", "..hhhhhh..", "..ywyywy..", "..ssssss..", ".pggggggp.", "pggyyyggp.", "psggyyggsp", "p.ggyygg.p", "p.kkkkkk.p"];
+const LEGS = [["..gg..gg..", "..gg..gg..", ".kk....kk."], ["..gg.gg...", ".gg...gg..", "kk.....kk."]];
+const SPRITE = LEGS.map(l => [...BODY, ...l].join("").split("").map(c => PAL[c] ?? null));
+const sprite = (w, step, label) => Dots({ data: SPRITE[step % 2], columns: 10, gap: 0, shape: "square", width: w, height: w * 1.2, label });
+const WORDS = ["POW!", "BAM!", "ZAP!"];
 const mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
 
 // The state of today, with the day rolled over if a new one has begun.
@@ -74,6 +81,14 @@ widget = {
     const meter = (w, h, vertical) => (vertical ? VStack : HStack)({ spacing: 3, width: w, height: h, label: "พลัง " + lit + " จาก " + cells },
       Array.from({ length: cells }, (_, k) => { const i = vertical ? cells - 1 - k : k, on = i < lit;
         return RoundedRectangle({ radius: 3, fill: on ? (v.plan ? mix("#7C8CFF", GOLD, i / Math.max(1, cells - 1)) : mix(RED, GOLD, i / Math.max(1, cells - 1))) : { color: INK, opacity: 0.15 } }); }));
+    // The hero walks along the meter: 1 step for each done mission.
+    const k = cells ? lit / cells : 0, step = lit, who = "กัปตันโวลต์ เดินไปแล้ว " + lit + " ก้าว จาก " + cells;
+    const lane = (w, sw) => ZStack({ align: "bottomLeading", width: w, height: sw * 1.2 },
+      VStack({ offset: { x: k * (w - sw), y: 0 }, animation: { curve: "bouncy", duration: 0.8, value: lit } }, sprite(sw, step, who)));
+    const climb = (w, h, sw) => ZStack({ align: "bottom", width: w, height: h }, meter(16, h, true),
+      VStack({ offset: { x: 0, y: -k * (h - sw * 1.2) }, animation: { curve: "bouncy", duration: 0.8, value: lit } }, sprite(sw, step, who)));
+    const pop = s => !v.plan && did && left ? ZStack({ id: "pop" + did, transition: "scale", animation: { curve: "bouncy", duration: 0.6, value: did } },
+      outlined(burst(12, 0.44, 3 + did), s, s, GOLD, RED, 4, Text(WORDS[(did - 1) % WORDS.length], { font: 15, weight: "heavy", color: "#141414", lineLimit: 1 }))) : badge(s);
     const badge = s => outlined(burst(12, 0.36, 5), s, s, v.plan ? GOLD : RED, v.plan ? "#FFFFFF" : GOLD, 3,
       Icon(v.plan ? "moon-stars" : !total || left ? "lightning" : "star", { style: "fill", font: s >= 56 ? 28 : 17, color: v.plan ? "#121A45" : "#FFFFFF", label: v.plan ? "โหมดกลางคืน" : left ? "พลังฮีโร่" : "ครบทุกภารกิจ" }));
     const fs = f === "medium" || f === "small" ? 13 : 15, lines = f === "small" ? { lineLimit: 2 } : {};
@@ -99,11 +114,11 @@ widget = {
     if (f === "small") {
       if (v.plan) return VStack(root, List({ id: "plan", spacing: 0 }, Header({ height: 32 }, t("พรุ่งนี้", 15, "semibold", { ...LEFT, minScale: 0.8 })), ids.map(row(45))));
       const first = v.today.find(i => !v.done.includes(i));
-      const BTN = { height: 40, padding: { horizontal: 12 }, background: GOLD, cornerRadius: 12, maxWidth: "infinity", margin: { horizontal: -4, bottom: -4 } };
+      const BTN = { height: 36, padding: { horizontal: 12 }, background: GOLD, cornerRadius: 12, maxWidth: "infinity", margin: { horizontal: -4, bottom: -4 } };
       const act = first !== undefined ? Button({ action: "toggle", args: { id: first } }, HStack({ spacing: 6, ...BTN },
           Icon("circle", { font: 17, weight: "semibold", color: "#141414", label: "ยังไม่ทำ, " + POOL[first] }), t(POOL[first], 13, "semibold", { color: "#141414", lineLimit: 2, padding: { trailing: 4 }, ...LEFT })))
         : Button({ action: "setView", args: { plan: true } }, HStack({ spacing: 6, ...BTN }, Icon("moon-stars", { font: 17, color: "#141414" }), t("วางแผน", 13, "semibold", { color: "#141414", padding: { trailing: 4 }, ...LEFT })));
-      return VStack(root, second(label, 13, { padding: { top: 3 } }),t(value, 28, "bold", { minScale: 0.7, accentable: true, contentTransition: "numericText" }), Spacer({ minLength: 8 }), meter(ctx.width - 40, 10, false), Spacer({ minLength: 8 }), act);
+      return VStack(root, second(label, 13, { padding: { top: 3 } }),t(value, 28, "bold", { minScale: 0.7, accentable: true, contentTransition: "numericText" }), Spacer({ minLength: 2 }), VStack({ spacing: 2 }, lane(ctx.width - 40, 15), meter(ctx.width - 40, 6, false)), Spacer({ minLength: 2 }), act);
     }
     const top = VStack({ align: "leading", spacing: 4, padding: { top: 4 } }, hero(label, value, 34, { minScale: 0.8 }), second(sub, 15));
     if (f === "medium") return HStack({ ...root, align: "top", spacing: 16 },
@@ -115,16 +130,16 @@ widget = {
     if (f === "extraWide") {
       const cw = (W - 40 - 32) / 2;
       return HStack({ ...root, align: "top", spacing: 32 },
-        VStack({ align: "leading", spacing: 16, width: cw, maxHeight: "infinity" }, HStack({ align: "top" }, top, Spacer({ minLength: 0 }), badge(56)), meter(cw, 16, false), Spacer({ minLength: 0 }), history(cw, 88)),
+        VStack({ align: "leading", spacing: 16, width: cw, maxHeight: "infinity" }, HStack({ align: "top" }, top, Spacer({ minLength: 0 }), pop(64)), VStack({ spacing: 4 }, lane(cw, 24), meter(cw, 16, false)), Spacer({ minLength: 0 }), history(cw, 88)),
         VStack({ ...FULL, margin: { vertical: -4 } }, listBlock(Math.min(48, (H - 36) / Math.max(5, Math.min(ids.length, 7))))));
     }
     const xl = f === "extraLarge", headH = 90, histH = xl ? 150 : 0, rowH = Math.min(48, (H - 40 - headH - histH - 32) / Math.max(5, Math.min(ids.length, 6)));
     return HStack({ ...root, align: "top", spacing: 16 },
       VStack({ align: "leading", spacing: 0, ...FULL },
-        HStack({ align: "top", height: headH, frameAlign: "top" }, top, Spacer({ minLength: 0 }), badge(56)),
+        HStack({ align: "top", height: headH, frameAlign: "top" }, top, Spacer({ minLength: 0 }), pop(64)),
         VStack({ ...FULL, margin: { bottom: xl ? 0 : -4 } }, listBlock(rowH)),
-        xl ? VStack({ height: histH, frameAlign: "bottomLeading", ...LEFT }, history(W - 40 - 32, 80)) : null),
-      meter(16, H - 40, true));
+        xl ? VStack({ height: histH, frameAlign: "bottomLeading", ...LEFT }, history(W - 82, 80)) : null),
+      climb(24, H - 40, 20));
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
