@@ -1,0 +1,218 @@
+{
+"cinematic-drum-big": {
+"th": "กลองหนัก ตกใจ",
+"sync": 0.011,
+"vo": -8,
+"sec": 2.18
+},
+"boom-hit-medium": {
+"th": "ตูมทุ้ม",
+"sync": 0.038,
+"vo": -8,
+"sec": 1.3
+},
+"impact-medium-firm": {
+"th": "กระแทกสั้น",
+"sync": 0.012,
+"vo": -3,
+"sec": 0.17
+},
+"digital-glitch-clear": {
+"th": "ภาพกระตุก",
+"sync": 0.018,
+"vo": -2,
+"sec": 0.24
+},
+"tone-ding-mid": {
+"th": "ติ๊งใส",
+"sync": 0,
+"vo": -3,
+"sec": 1.06
+},
+"shimmer-short-bright": {
+"th": "วิ้งประกาย",
+"sync": 0.013,
+"vo": -3,
+"sec": 0.51
+},
+"notification-attention-clear": {
+"th": "ดึงความสนใจ",
+"sync": 0,
+"vo": -3,
+"sec": 0.55
+},
+"writing-highlighter": {
+"th": "ปากกาไฮไลต์",
+"sync": 0,
+"vo": -1,
+"sec": 0.38
+},
+"pop-medium-in": {
+"th": "ป๊อป",
+"sync": 0.011,
+"vo": -2,
+"sec": 0.06
+},
+"click-tap-medium": {
+"th": "แตะจอ",
+"sync": 0.009,
+"vo": -1,
+"sec": 0.02
+},
+"writing-marker-draw": {
+"th": "ปากกาเมจิกขีด",
+"sync": 0,
+"vo": -1,
+"sec": 1.06
+},
+"keyboard-typing-steady-short": {
+"th": "พิมพ์คีย์บอร์ด",
+"sync": 0,
+"vo": -1,
+"sec": 0.79
+},
+"whoosh-fast-medium": {
+"th": "วูบเร็ว",
+"sync": 0.096,
+"vo": -3,
+"sec": 0.25
+},
+"whoosh-medium-soft": {
+"th": "วูบนุ่ม",
+"sync": 0.229,
+"vo": -2,
+"sec": 0.54
+},
+"swish-medium": {
+"th": "สวิชเบา",
+"sync": 0.076,
+"vo": -3,
+"sec": 0.2
+},
+"move-zoom-in": {
+"th": "ซูมเข้า",
+"sync": 0.489,
+"vo": -3,
+"sec": 0.57
+},
+"move-zoom-out": {
+"th": "ซูมออก",
+"sync": 0,
+"vo": -3,
+"sec": 0.55
+},
+"riser-1s-soft": {
+"th": "ไล่ขึ้นก่อนเฉลย",
+"sync": 0.982,
+"vo": -3,
+"sec": 1.19
+},
+"reverse-whoosh-short-soft": {
+"th": "ดูดเข้าก่อนตัด",
+"sync": 0.336,
+"vo": -3,
+"sec": 0.51
+},
+"money-coin-drop": {
+"th": "เหรียญหล่น",
+"sync": 0.01,
+"vo": -3,
+"sec": 0.68
+},
+"money-register": {
+"th": "เครื่องคิดเงิน",
+"sync": 0.093,
+"vo": -3,
+"sec": 0.91
+},
+"money-coins-pour": {
+"th": "เหรียญเท",
+"sync": 0,
+"vo": -3,
+"sec": 1.12
+},
+"money-notes": {
+"th": "นับแบงก์",
+"sync": 0,
+"vo": -3,
+"sec": 0.81
+},
+"data-countup-medium": {
+"th": "ตัวเลขวิ่งขึ้น",
+"sync": 0,
+"vo": -2,
+"sec": 1.22
+},
+"data-decrease-medium": {
+"th": "ตัวเลขลดลง",
+"sync": 0,
+"vo": -2,
+"sec": 1.22
+},
+"data-number-land": {
+"th": "ตัวเลขหยุด",
+"sync": 0.011,
+"vo": -2,
+"sec": 0.23
+},
+"notification-error-soft": {
+"th": "ผิดแบบเบา",
+"sync": 0,
+"vo": -3,
+"sec": 0.57
+},
+"notification-failure-thud": {
+"th": "พลาด ตุ้บ",
+"sync": 0,
+"vo": -3,
+"sec": 0.98
+},
+"notification-success-soft": {
+"th": "สำเร็จ",
+"sync": 0,
+"vo": -3,
+"sec": 0.53
+},
+"celebration-popper": {
+"th": "พลุกระดาษ",
+"sync": 0.01,
+"vo": -5,
+"sec": 0.95
+},
+"time-clock": {
+"th": "นาฬิกาเดิน",
+"sync": 0,
+"vo": -1,
+"sec": 3.04
+},
+"time-alarm": {
+"th": "นาฬิกาปลุก",
+"sync": 0,
+"vo": -3,
+"sec": 2.31
+},
+"props-page-turn": {
+"th": "พลิกกระดาษ",
+"sync": 0,
+"vo": -3,
+"sec": 0.54
+},
+"mechanical-shutter-light": {
+"th": "ชัตเตอร์",
+"sync": 0.01,
+"vo": -2,
+"sec": 0.11
+},
+"phone-vibrate-table": {
+"th": "มือถือสั่น",
+"sync": 0,
+"vo": -4,
+"sec": 1.12
+},
+"props-shop-bell": {
+"th": "กระดิ่งร้าน",
+"sync": 0,
+"vo": -3,
+"sec": 1.42
+}
+}
