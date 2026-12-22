@@ -5,20 +5,25 @@ const ib = (n, label, fn, o = {}) => { const b = el('button', { className: 'ic',
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const seg = new Intl.Segmenter('th', { granularity: 'word' });
 const MOVES = { auto: 'ซูมอัตโนมัติ', punch: 'ซูมกระแทก', in: 'ซูมเข้า', slow_in: 'ซูมเข้าช้า', slow_out: 'ซูมออก', outin: 'ออกแล้วเข้า', hold: 'นิ่ง' };
+const phone = !['localhost', '127.0.0.1'].includes(location.hostname);
+const PICK = phone ? 'แตะเลือกคลิป' : 'ลากวิดีโอมาวาง หรือกดเพื่อเลือกไฟล์';
 let P = null, picked = [], cur = null, seq = false, timer, dirty = false, rendering = null;
 
 function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 7000); }
 async function api(path, body) {
   let r;
   try { r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'X-Clip': '1' }, body: JSON.stringify(body) }); }
-  catch { throw Error('ติดต่อโปรแกรมไม่ได้ เช็กว่าหน้าต่าง server ยังเปิดอยู่'); }
+  catch { throw Object.assign(Error(phone ? 'ติดต่อคอมไม่ได้ เช็กว่าโปรแกรมบนคอมและ Wi-Fi ยังเปิดอยู่' : 'ติดต่อโปรแกรมไม่ได้ เช็กว่าหน้าต่าง server ยังเปิดอยู่'), { net: true }); }
+  if (r.status === 401) { dirty = false; location.reload(); }
   const d = await r.json(); if (!r.ok) throw Error(d.error); return d;
 }
 const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message); } };
 function job(m, p) { $('job').hidden = m == null; $('jmsg').textContent = m || ''; $('jpct').textContent = p == null ? '' : p + '%'; if (p == null) $('jbar').removeAttribute('value'); else $('jbar').value = p; }
 async function wait(id) {
-  for (;;) {
-    const p = await api('project?id=' + id), j = p.job;
+  for (let miss = 0; ;) {
+    let p; // มือถือพักจอหรือ Wi-Fi หลุดชั่วคราว งานบนคอมยังเดินต่อ
+    try { p = await api('project?id=' + id); miss = 0; } catch (e) { if (!e.net || ++miss > 20) throw e; job('กำลังต่อใหม่ งานบนคอมยังทำต่อ', null); await new Promise(r => setTimeout(r, 1500)); continue; }
+    const j = p.job;
     if (!j || !j.busy) { job(null); if (j && j.error) throw Error(j.error); return p; }
     job(j.msg, j.pct); await new Promise(r => setTimeout(r, 700));
   }
@@ -42,8 +47,9 @@ function showFiles() {
   $('files').querySelectorAll('video').forEach(v => URL.revokeObjectURL(v.src));
   $('files').replaceChildren(...picked.map((f, i) => el('div', { className: 'fcard' }, el('video', { src: URL.createObjectURL(f) + '#t=0.5', muted: true, preload: 'metadata' }),
     el('span', { textContent: `${i + 1}. ${f.name}`, title: f.name }), ib('x', 'เอาออก', () => { picked.splice(i, 1); showFiles(); }))));
-  $('go').disabled = !picked.length; $('pick').textContent = picked.length ? `เลือกแล้ว ${picked.length} ไฟล์ กดเพื่อเพิ่ม` : 'ลากวิดีโอมาวาง หรือกดเพื่อเลือกไฟล์';
+  $('go').disabled = !picked.length; $('pick').textContent = picked.length ? `เลือกแล้ว ${picked.length} ไฟล์ กดเพื่อเพิ่ม` : PICK;
 }
+$('pick').textContent = PICK;
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => { add(e.target.files); e.target.value = ''; };
 for (const t of ['dragover', 'dragleave', 'drop']) document.addEventListener(t, e => {
@@ -90,7 +96,7 @@ function draw() {
       const h = el('div', { className: 'ch' }, el('b', { textContent: 'คลิป ' + c }), sm, el('input', { value: P.hooks[c] || '', maxLength: 80, placeholder: 'ข้อความ Hook บนจอ 3 วิแรก (ไม่ใส่ก็ได้)', oninput: e => { P.hooks[c] = e.target.value; overlay(g); change(); } }));
       if (c > 1) h.append(el('button', { textContent: 'รวมกับคลิปก่อน', onclick: () => merge(c) })); out.push(h);
     }
-    const ta = el('textarea', { value: g.text, rows: 1, maxLength: 600, placeholder: 'พิมพ์ซับของช่วงนี้', oninput: () => { g.text = ta.value.replace(/\n/g, ' '); overlay(g); change(); }, onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); }, onfocus: () => cue(g) });
+    const ta = el('textarea', { value: g.text, rows: 1, maxLength: 600, placeholder: 'พิมพ์ซับของช่วงนี้', oninput: () => { g.text = ta.value.replace(/\n/g, ' '); if (!CSS.supports('field-sizing', 'content')) fit(ta); overlay(g); change(); }, onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); }, onfocus: () => cue(g) });
     const row = el('div', { className: 'sg' + (g.keep ? '' : ' off') });
     const cb = el('input', { type: 'checkbox', checked: g.keep, onchange: () => { g.keep = cb.checked; g.why = ''; row.classList.toggle('off', !g.keep); row.querySelector('.why')?.remove(); change(); } }); cb.setAttribute('aria-label', 'เก็บประโยคนี้');
     const mv = el('select', { title: 'การซูม', onchange: () => { g.move = mv.value; change(); } }, ...Object.entries(MOVES).map(([v, t]) => el('option', { value: v, textContent: t }))); mv.value = g.move || 'auto';
@@ -106,13 +112,14 @@ function draw() {
         const a = ta.selectionStart, b = ta.selectionEnd; if (a === b) return toast('ลากคลุมคำที่อยากเน้นก่อน แล้วกดดาว');
         const s = ta.value.slice(a, b); ta.value = ta.value.slice(0, a) + (s.includes('*') ? s.replaceAll('*', '') : `*${s}*`) + ta.value.slice(b); g.text = ta.value; overlay(g); change();
       }, { onmousedown: e => e.preventDefault() }),
-      ib('img', 'ใส่รูปแทรก', () => { const f = el('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp' }); f.onchange = safe(async () => { if (!f.files[0]) return; await flush(); g.image = (await put(`/api/upload?id=${P.id}&seg=${g.id}&name=${encodeURIComponent(f.files[0].name)}`, f.files[0])).file; draw(); }); f.click(); }),
+      ib('img', 'ใส่รูปแทรก', () => { const f = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp' }); f.onchange = safe(async () => { if (!f.files[0]) return; await flush(); g.image = (await put(`/api/upload?id=${P.id}&seg=${g.id}&name=${encodeURIComponent(f.files[0].name)}`, f.files[0])).file; draw(); }); f.click(); }),
       ib('split', 'เริ่มคลิปใหม่ตรงนี้', () => split(i), { disabled: !i || P.segments[i - 1].clip !== g.clip }),
       ib('up', 'เลื่อนขึ้น', () => move(i, -1), { disabled: !i }), ib('down', 'เลื่อนลง', () => move(i, 1), { disabled: i === P.segments.length - 1 })));
     out.push(row);
   });
-  $('segs').replaceChildren(...out); tline(); now();
+  $('segs').replaceChildren(...out); if (!CSS.supports('field-sizing', 'content')) document.querySelectorAll('.sg textarea').forEach(fit); tline(); now();
 }
+const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 function tline() {
   $('tl').replaceChildren(...P.segments.map(g => { const b = el('button', { className: g.keep ? 'keep' + (g.clip % 2 ? '' : ' alt') : '', title: `${mmss(g.s)} ${g.text}`, onclick: () => { seq = false; cue(g, true); document.querySelector(`.sg[data-id="${g.id}"]`)?.scrollIntoView({ block: 'center' }); } }); b.style.flex = Math.max(g.e - g.s, .2); b.setAttribute('aria-label', `ประโยคที่ ${mmss(g.s)}`); return b; }));
   document.querySelectorAll('[data-len]').forEach(s => s.textContent = mmss(kept(+s.dataset.len).reduce((a, g) => a + g.e - g.s + .3, 0)));
@@ -125,7 +132,7 @@ function overlay(g) {
 function now() { document.querySelectorAll('.sg').forEach(r => r.classList.toggle('now', !!cur && +r.dataset.id === cur.id)); }
 function cue(g, play) {
   cur = g; overlay(g); now(); const v = $('vid'), url = `/media/${P.id}/${P.sources[g.src].file}`, go = () => { v.currentTime = g.s; if (play) v.play().catch(() => {}); };
-  if (v.dataset.u !== url) { v.dataset.u = url; v.src = url; v.onloadedmetadata = go; } else go();
+  if (v.dataset.u !== url) { v.dataset.u = url; v.src = url; v.onloadedmetadata = go; if (play) v.play().catch(() => {}); } else go(); // Safari ต้องสั่งเล่นทันทีในจังหวะแตะ
   if (!play) v.pause();
   follow(g);
 }
@@ -159,8 +166,8 @@ function outs() {
     const b = el('div', {}, el('b', { textContent: `คลิป ${r.clip} · ${mmss(r.dur)}` }));
     if (r.sub) b.append(dl('sub.mp4', nm + '.mp4', 'บันทึกคลิป', 'yellow'), el('button', { textContent: 'เปลี่ยนซับ', onclick: () => styles(r.clip) }), dl('nosub.mp4', nm + '_nosub.mp4', 'แบบไม่มีซับ'), dl('subs.srt', nm + '.srt', 'SRT'));
     else b.append(el('button', { textContent: 'เลือกสไตล์ซับ', className: 'yellow', onclick: () => styles(r.clip) }), dl('nosub.mp4', nm + '_nosub.mp4', 'บันทึกแบบไม่มีซับ'));
-    return el('div', { className: 'out' }, el('video', { src: `${d}${r.sub ? 'sub' : 'nosub'}.mp4?v=${r.ver}`, controls: true, playsInline: true, preload: 'metadata' }), b);
-  }) : [el('p', { className: 'empty', textContent: 'ยังไม่มีคลิป เลือกประโยคให้พอใจ แล้วกด "สร้างคลิป"' })]));
+    return el('div', { className: 'out' }, el('video', { src: `${d}${r.sub ? 'sub' : 'nosub'}.mp4?v=${r.ver}#t=0.1`, controls: true, playsInline: true, preload: 'metadata' }), b);
+  }).concat(phone ? [el('p', { className: 'empty hint', textContent: 'ไอโฟน: กดบันทึก แล้วเปิดแอปไฟล์ > ดาวน์โหลด > แชร์ > บันทึกวิดีโอ คลิปจะไปอยู่ในแอปรูปภาพ' })] : []) : [el('p', { className: 'empty', textContent: 'ยังไม่มีคลิป เลือกประโยคให้พอใจ แล้วกด "สร้างคลิป"' })]));
 }
 $('render').onclick = safe(async () => {
   $('render').disabled = true; $('vid').pause();
@@ -173,6 +180,23 @@ const styles = safe(async c => {
   $('dlg').showModal();
 });
 $('dx').onclick = () => $('dlg').close();
+
+/* ---------- เปิดในไอโฟน (สั่งได้จากคอมเท่านั้น) ---------- */
+let lt;
+function lanShow(d) {
+  $('lanOff').hidden = d.on; $('lanInfo').hidden = !d.on; $('lanBtn').textContent = d.on ? 'มือถือ: เปิดอยู่' : 'เปิดในไอโฟน';
+  clearTimeout(lt); if (!d.on) return;
+  const L = $('lsel'), sig = d.addrs.map(a => a.url).join(); if (L.dataset.s !== sig) { L.dataset.s = sig; L.replaceChildren(...d.addrs.map((a, i) => el('option', { value: i, textContent: a.url }))); }
+  const pick = () => { const a = d.addrs[L.value]; $('qr').src = a.qr; $('lurl').href = $('lurl').textContent = a.url; }; L.onchange = pick; pick();
+  $('lalt').hidden = d.addrs.length < 2; $('pin').textContent = d.pin; $('ldev').textContent = d.devices ? `เข้าใช้แล้ว ${d.devices} ครั้ง` : 'รอมือถือเข้า';
+  if ($('lan').open) lt = setTimeout(async () => { try { lanShow(await api('lan')); } catch {} }, 2500);
+}
+if (!phone) {
+  $('lanBtn').hidden = false; api('lan').then(lanShow, () => {});
+  $('lanBtn').onclick = safe(async () => { $('lan').showModal(); lanShow(await api('lan')); });
+  $('lanOn').onclick = safe(async () => lanShow(await api('lan', { on: true }))); $('lanStop').onclick = safe(async () => lanShow(await api('lan', { on: false })));
+}
+$('lx').onclick = () => $('lan').close();
 
 /* ---------- สลับหน้า ---------- */
 const route = safe(async () => {

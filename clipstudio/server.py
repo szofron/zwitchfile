@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""เปิดด้วย: python server.py  แล้วเข้า http://localhost:8765  (รับเฉพาะเครื่องนี้)"""
+"""เปิดด้วย: python server.py  แล้วเข้า http://localhost:8765  (รับเฉพาะเครื่องนี้)
+มือถือใน Wi-Fi เดียวกันเข้าได้เมื่อกดเปิดโหมดมือถือจากเครื่องนี้ (ดู lan.py)"""
 import json, mimetypes, os, re, shutil, sys, threading, time, traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
-import pipeline as P
+import lan, pipeline as P
 
 PORT = int(os.environ.get("PORT", 8765))
+LAN_PORT = int(os.environ.get("LAN_PORT", PORT + 1))
 WEB = P.ROOT / "web"
 VIDEO, IMAGE = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}, {".jpg", ".jpeg", ".png", ".webp"}
 JOBS = {}                     # project id -> {pct, msg, error, busy}
@@ -105,6 +107,7 @@ def api(path, q, body):
 
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    remote = False
     def log_message(self, *a): pass
 
     def local(self):  # กันเว็บอื่นสั่งงานเครื่องเรา (DNS rebinding / CSRF)
@@ -117,6 +120,10 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store"); self.end_headers()
         if self.command != "HEAD": self.wfile.write(data)
 
+    def gate(self):  # ตอบเองและคืน False ถ้าไม่ให้ผ่าน
+        if self.local(): return True
+        self.send(403, dict(error="forbidden")); return False
+
     def call(self, fn):
         try: self.send(200, fn())
         except P.Fail as e: self.send(400, dict(error=str(e)))
@@ -124,12 +131,18 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.close_connection = True
-        if not self.local(): return self.send(403, dict(error="forbidden"))
+        if not self.gate(): return
         u = urlparse(self.path); q = parse_qs(u.query); n = int(self.headers.get("Content-Length") or 0)
         if u.path == "/api/upload": return self.call(lambda: self.upload(q, n))
+        if u.path == "/api/lan" and not self.remote: return self.call(lambda: self.lan(json.loads(self.rfile.read(min(n, 1000)))))
         if n > 20_000_000: return self.send(413, dict(error="ข้อมูลใหญ่เกินไป"))
         raw = self.rfile.read(n)
         self.call(lambda: api(u.path, q, json.loads(raw or b"{}")))
+
+    def lan(self, b):
+        try: lan.start(lambda addr: Server(addr, Phone), LAN_PORT) if b.get("on") else lan.stop()
+        except RuntimeError as e: raise P.Fail(str(e))
+        return lan.info(LAN_PORT)
 
     def upload(self, q, n):
         pid = q["id"][0]; idle(pid); name = q["name"][0]; ext = Path(name).suffix.lower(); seg = q.get("seg", [None])[0]
@@ -153,8 +166,9 @@ class H(BaseHTTPRequestHandler):
             save(p); return dict(file=f.name)
 
     def do_GET(self):
-        if not self.local(): return self.send(403, dict(error="forbidden"))
+        if not self.gate(): return
         u = urlparse(self.path); q = parse_qs(u.query); path = unquote(u.path)
+        if path == "/api/lan" and not self.remote: return self.call(lambda: lan.info(LAN_PORT))
         if path in ("/api/project", "/api/projects"): return self.call(lambda: api(path, q, None))
         base = {"media": P.DATA, "fonts": P.ROOT / "fonts"}.get(path.split("/")[1])
         f = (base / "/".join(path.split("/")[2:]) if base else WEB / (path.lstrip("/") or "index.html")).resolve()
@@ -189,7 +203,33 @@ class H(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError): self.close_connection = True
 
 
+class Phone(H):
+    """ประตูสำหรับมือถือ: เฉพาะเครื่องในวงเดียวกัน เข้าผ่าน IP ของเครื่องนี้ และต้องผ่าน PIN"""
+    remote = True
+    timeout = 120
+
+    def gate(self):
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0]; ip = self.client_address[0]; path = urlparse(self.path).path
+        if not lan.private(ip) or host not in lan.S["addrs"] or self.command == "POST" and self.headers.get("X-Clip") != "1":
+            self.close_connection = True; self.send(403, dict(error="forbidden")); return False
+        m = re.search(r"(?:^|;\s*)clip=([\w-]+)", self.headers.get("Cookie") or "")
+        if m and lan.allowed(m[1]): return True
+        self.close_connection = True
+        if self.command == "POST" and path == "/api/login":
+            try: pin = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200)))["pin"]
+            except (ValueError, KeyError, TypeError): pin = ""
+            token, err = lan.login(ip, pin)
+            if err: self.send(401, dict(error=err)); return False
+            self.send_response(200); self.send_header("Set-Cookie", f"clip={token}; Path=/; HttpOnly; SameSite=Strict")
+            self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"{}"); return False
+        if self.command in ("GET", "HEAD") and path == "/": self.send(200, (WEB / "login.html").read_bytes(), "text/html; charset=utf-8")
+        else: self.send(401, dict(error="ต้องใส่ PIN ใหม่"))
+        return False
+
+
 class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
     def handle_error(self, request, addr):  # เบราว์เซอร์ตัดสายกลางวิดีโอเป็นเรื่องปกติ
         if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)): super().handle_error(request, addr)
 

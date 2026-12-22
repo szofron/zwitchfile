@@ -23,6 +23,7 @@
 <header class="top">
   <a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M9 10h14L9 22h14"/></svg><b>MISTERZXN</b><span>CLIP STUDIO</span></a>
   <nav id="nav"><a href="#recent">โปรเจกต์</a><a href="#how">วิธีใช้</a></nav>
+  <button class="pill dark" id="lanBtn" hidden>เปิดในไอโฟน</button>
   <button class="pill white" id="newBtn">คลิปใหม่</button>
 </header>
 
@@ -80,5 +81,8 @@
 <div class="job" id="job" hidden role="status"><div><b id="jmsg"></b><span id="jpct"></span></div><progress id="jbar" max="100"></progress></div>
 <div class="toast" id="toast" hidden role="alert"></div>
 <dialog id="dlg"><div class="dh"><h3>เลือกสไตล์ซับ</h3><button class="ic" id="dx" aria-label="ปิด"><svg><use href="#i-x"/></svg></button></div><p>ภาพจริงจากคลิปของคุณ กดแบบที่ชอบเพื่อฝังซับ</p><div class="styles" id="styles"></div></dialog>
+<dialog id="lan" class="lan"><div class="dh"><h3>เปิดในไอโฟน</h3><button class="ic" id="lx" aria-label="ปิดหน้าต่าง"><svg><use href="#i-x"/></svg></button></div>
+<div id="lanOff"><p>ใช้ไอโฟนส่งคลิปและตัดต่อผ่าน Wi-Fi เดียวกับคอมเครื่องนี้ ตัวตัดต่อยังทำงานบนคอม จึงต้องเปิดโปรแกรมทิ้งไว้</p><button class="pill yellow" id="lanOn">เปิดโหมดมือถือ</button></div>
+<div id="lanInfo" hidden><p>1. สแกนด้วยกล้องไอโฟน &nbsp; 2. ใส่ PIN</p><img id="qr" alt="QR code สำหรับเปิดเว็บในมือถือ"><a id="lurl" target="_blank"></a><div class="pin" id="pin" aria-label="PIN"></div><p id="ldev"></p><label id="lalt">ถ้าเข้าไม่ได้ ลองที่อยู่อื่น<select id="lsel"></select></label><p class="hint">เข้าไม่ได้? ไอโฟนต้องใช้ Wi-Fi เดียวกัน และถ้า Windows ถามเรื่อง Firewall ให้กดอนุญาตเครือข่ายส่วนตัว (Private) ห้ามใช้โหมดนี้กับ Wi-Fi สาธารณะ</p><button class="pill dark" id="lanStop">ปิดโหมดมือถือ</button></div></dialog>
 <script src="/app.js"></script>
 </body></html>
