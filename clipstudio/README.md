@@ -4,7 +4,7 @@
 
 ## เปิดใช้
 - **Windows**: ดับเบิลคลิก `start.bat` (ต้องมี Python 3.10+ ส่วน ffmpeg จะติดตั้งให้ผ่าน winget)
-- **Mac**: `brew install ffmpeg python` แล้วดับเบิลคลิก `start.command`
+- **Mac**: `brew install ffmpeg python@3.13` แล้วดับเบิลคลิก `start.command`
 - เปิดเอง: `pip install -r requirements.txt` แล้ว `python server.py` เข้า http://localhost:8765
 
 ครั้งแรกที่ถอดเสียง โปรแกรมโหลดโมเดล Whisper `large-v3-turbo` ราว 1.6 GB ครั้งเดียว
